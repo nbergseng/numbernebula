@@ -203,27 +203,48 @@ const g={
     const T=[[fmt(a),'+',b],[fmt(a),'−',b],[fmt(a),'+','(−'+b+')'],[fmt(a),'−','(−'+b+')']][f],ans=f===0||f===3?a+b:a-b,alt=f===0||f===3?a-b:a+b;
     return P([...T,'=','?'],I(ans),[I(alt),I(-ans),I(-alt),I(ans+1),I(ans-1),I(ans+2),I(ans-2)],true)}
 };
+/* easier problem of the same type, mixed in after a miss for a little encouragement */
+const ez={
+  s10:()=>{const a=rnd(3,10),b=rnd(1,a-1);return P([a,'−',b,'=','?'],I(a-b),[...near(a-b),I(a+b)])},
+  as100:()=>Math.random()<.5?g.a20():g.s20(),
+  m25:()=>{const a=pick([2,5,10]),b=rnd(1,5);return mul(a,b)},
+  d100:()=>{const b=pick([2,5,10]),q=rnd(2,6);return P([b*q,'÷',b,'=','?'],I(q),[...near(q),I(b),I(q*2)])},
+  as1000:()=>{if(Math.random()<.5){const a=rnd(10,80)*10,b=rnd(1,90-a/10)*10;return P([a,'+',b,'=','?'],I(a+b),[...near(a+b,a+b+100,a+b-100)])}
+    const a=rnd(20,99)*10,b=rnd(1,a/10-1)*10;return P([a,'−',b,'=','?'],I(a-b),[...near(a-b,a-b+100,a-b-100),I(a+b)])},
+  m1:()=>{const a=rnd(11,30),b=rnd(2,5);return P([a,'×',b,'=','?'],I(a*b),[I(a*b+10),I(a*b-10),I(a*(b-1)),I(a*(b+1)),I(a+b),I(a*b+1)])},
+  ld:()=>{const d=rnd(2,5),q=rnd(11,30);return P([d*q,'÷',d,'=','?'],I(q),[I(q+1),I(q-1),I(q+10),I(q-10),I(q+d)])},
+  feq:()=>{let n,d;do{d=rnd(2,6);n=rnd(1,d-1)}while(gcd(n,d)>1);return P([F(n*2,d*2),'=','?'],F(n,d),[F(n,d*2),F(n*2,d),F(n+1,d),F(n,d+1)])},
+  flike:()=>{const d=rnd(3,6),a=rnd(1,d-2),b=rnd(1,d-1-a);return P([F(a,d),'+',F(b,d),'=','?'],F(a+b,d),[F(a+b,2*d),F(a+b+1,d),F(a+b-1,d),F(a+b,d+1)])},
+  funlike:()=>{const[d1,d2]=pick([[2,4],[2,6],[2,8],[3,6],[4,8],[5,10],[3,12],[4,12],[6,12]]),a=rnd(1,d1-1),k=d2/d1,b=rnd(1,d2-a*k);
+    return P([F(a,d1),'+',F(b,d2),'=','?'],Fr(a*k+b,d2),[Fr(a+b,d1+d2),Fr(a+b,d2),Fr(a*k+b+1,d2),Fr(a*k+b-1,d2)])},
+  fmul:()=>{const b=rnd(2,6),d=rnd(2,6);return P([F(1,b),'×',F(1,d),'=','?'],F(1,b*d),[Fr(1,b+d),Fr(2,b*d),Fr(d,b),Fr(1,b*d+1)])},
+  dec:()=>{const X=rnd(1,8)*10,Y=rnd(1,9-X/10)*10;return P([Hd(X).s,'+',Hd(Y).s,'=','?'],Hd(X+Y),[Hd(X+Y+10),Hd(X+Y-10),Hd((X+Y)/10),Hd(X+Y+1)])},
+  ops:()=>{const a=rnd(1,5),b=rnd(2,5),c=rnd(2,3);return P([a,'+',b,'×',c,'=','?'],I(a+b*c),[I((a+b)*c),...near(a+b*c)])},
+  ratio:()=>{let a,b;do{a=rnd(1,5);b=rnd(1,5)}while(a===b);return P([a,':',b,'=',a*2,':','?'],I(b*2),[I(b+a),I(b*2+1),I(b*2-1),I(a*2),I(b*3)])},
+  pct:()=>{const p=pick([10,50,25]),base=pick([20,40,60,80,100,200]),ans=p*base/100;return P([p+'%','of',base,'=','?'],I(ans),[I(base-ans),I(ans*2),I(ans+10),I(ans-5),I(p)])},
+  neg:()=>{const a=rnd(1,5),b=rnd(a+1,9);return P(['−'+a,'+',b,'=','?'],I(b-a),[I(a+b),I(a-b),I(-(a+b)),I(b-a+1),I(b-a-1)],true)}
+};
 const SECTORS=[
   {name:'Add within 10',gr:'K',t:9,gen:g.a10},
-  {name:'Add within 20',gr:'1',t:10,gen:g.a20},
-  {name:'Take away within 20',gr:'1',t:10,gen:g.s20},
-  {name:'Add and take away to 100',gr:'2',t:12,gen:g.as100},
-  {name:'Times 2, 5 and 10',gr:'2',t:9,gen:g.m25},
-  {name:'Times tables',gr:'3',t:10,gen:g.m10},
-  {name:'Dividing within 100',gr:'3',t:10,gen:g.d100},
-  {name:'Add and take away to 1000',gr:'3',t:14,gen:g.as1000},
-  {name:'Multiply by one digit',gr:'4',t:14,gen:g.m1},
-  {name:'Long division',gr:'4',t:14,gen:g.ld},
-  {name:'Equal fractions',gr:'4',t:12,gen:g.feq},
-  {name:'Fractions, same bottom',gr:'4',t:12,gen:g.flike},
-  {name:'Fractions, different bottoms',gr:'5',t:16,gen:g.funlike},
-  {name:'Multiply fractions',gr:'5',t:14,gen:g.fmul},
-  {name:'Decimals',gr:'5',t:13,gen:g.dec},
-  {name:'Order of operations',gr:'5',t:13,gen:g.ops},
-  {name:'Ratios',gr:'6',t:13,gen:g.ratio},
-  {name:'Percents',gr:'6',t:13,gen:g.pct},
-  {name:'Negative numbers',gr:'6',t:12,gen:g.neg},
-  {name:'Grand review',gr:'6',t:14,gen:()=>pick([g.m1,g.ld,g.feq,g.funlike,g.fmul,g.dec,g.ops,g.ratio,g.pct,g.neg])()}
+  {name:'Add within 20',gr:'1',t:10,gen:g.a20,easy:g.a10},
+  {name:'Take away within 20',gr:'1',t:10,gen:g.s20,easy:ez.s10},
+  {name:'Add and take away to 100',gr:'2',t:12,gen:g.as100,easy:ez.as100},
+  {name:'Times 2, 5 and 10',gr:'2',t:9,gen:g.m25,easy:ez.m25},
+  {name:'Times tables',gr:'3',t:10,gen:g.m10,easy:g.m25},
+  {name:'Dividing within 100',gr:'3',t:10,gen:g.d100,easy:ez.d100},
+  {name:'Add and take away to 1000',gr:'3',t:14,gen:g.as1000,easy:ez.as1000},
+  {name:'Multiply by one digit',gr:'4',t:14,gen:g.m1,easy:ez.m1},
+  {name:'Long division',gr:'4',t:14,gen:g.ld,easy:ez.ld},
+  {name:'Equal fractions',gr:'4',t:12,gen:g.feq,easy:ez.feq},
+  {name:'Fractions, same bottom',gr:'4',t:12,gen:g.flike,easy:ez.flike},
+  {name:'Fractions, different bottoms',gr:'5',t:16,gen:g.funlike,easy:ez.funlike},
+  {name:'Multiply fractions',gr:'5',t:14,gen:g.fmul,easy:ez.fmul},
+  {name:'Decimals',gr:'5',t:13,gen:g.dec,easy:ez.dec},
+  {name:'Order of operations',gr:'5',t:13,gen:g.ops,easy:ez.ops},
+  {name:'Ratios',gr:'6',t:13,gen:g.ratio,easy:ez.ratio},
+  {name:'Percents',gr:'6',t:13,gen:g.pct,easy:ez.pct},
+  {name:'Negative numbers',gr:'6',t:12,gen:g.neg,easy:ez.neg},
+  {name:'Grand review',gr:'6',t:14,gen:()=>pick([g.m1,g.ld,g.feq,g.funlike,g.fmul,g.dec,g.ops,g.ratio,g.pct,g.neg])(),easy:()=>pick([ez.m1,ez.ld,ez.feq,ez.funlike,ez.fmul,ez.dec,ez.ops,ez.ratio,ez.pct,ez.neg])()}
 ];
 /* level check: one question per rung, climbing fast; a miss repeats the rung; two misses ends it */
 const LADDER=[0,2,4,5,7,8,10,12,13,15,17,18];
@@ -258,7 +279,7 @@ const sfx={
 };
 
 /* ---------- state ---------- */
-const S={mode:'menu',pre:null,warpDone:false,startSector:0,best:0,score:0,lives:MAX_LIVES,sector:0,secCount:0,streak:0,right:0,shots:0,
+const S={mode:'menu',pre:null,warpDone:false,ease:0,missRun:0,startSector:0,best:0,score:0,lives:MAX_LIVES,sector:0,secCount:0,streak:0,right:0,shots:0,
   wave:null,warp:0,cool:0,shake:0,flash:0,laser:null,shipX:0,shipTX:0,blink:3};
 let parts=[],floats=[];
 
@@ -340,7 +361,7 @@ function showBanner(top,sub,ms){
 /* ---------- game flow ---------- */
 function begin(sector,pre){
   au();
-  Object.assign(S,{mode:'play',pre:pre?{i:0,miss:0,best:-1}:null,score:0,lives:MAX_LIVES,sector,secCount:0,streak:0,right:0,shots:0,wave:null,warp:1.2,warpDone:true,cool:0,shake:0,flash:0,laser:null});
+  Object.assign(S,{ease:0,missRun:0,mode:'play',pre:pre?{i:0,miss:0,best:-1}:null,score:0,lives:MAX_LIVES,sector,secCount:0,streak:0,right:0,shots:0,wave:null,warp:1.2,warpDone:true,cool:0,shake:0,flash:0,laser:null});
   parts=[];floats=[];
   for(const id of['#menu','#over','#paused'])$(id).hidden=true;
   plainProb('Get ready');
@@ -366,7 +387,8 @@ function nextWave(){
     S.wave=null;plainProb('Warping');return;
   }
   S.warpDone=false;
-  const sec=SECTORS[S.sector],pr=sec.gen(),vals=shuffle([pr.a,...finish(pr)]);
+  const sec=SECTORS[S.sector],useEasy=!S.pre&&S.ease>0&&sec.easy;if(useEasy)S.ease--;
+  const pr=(useEasy?sec.easy:sec.gen)(),vals=shuffle([pr.a,...finish(pr)]);
   /* guards: the answer is always one of the rocks, and every lane is on screen */
   if(!vals.some(v=>v.k===pr.a.k))vals[rnd(0,LANES-1)]=pr.a;
   if(Math.abs(cv.getBoundingClientRect().width-W)>1)layout();
@@ -393,7 +415,7 @@ function good(k){
   k.alive=false;burst(x,y,['#f2cf98','#ffd27a','#ff8a63','#f3ecd8'],30);sfx.boom();sfx.good();
   if(S.pre){S.pre.best=S.sector;S.pre.i++;floats.push({x,y,txt:'Nice',t:1})}
   else{
-    S.streak++;S.right++;S.secCount++;
+    S.streak++;S.right++;S.secCount++;S.missRun=0;
     const lvl=S.sector+1,pts=(10*lvl+Math.round((1-w.p)*10*lvl))*mult();
     S.score+=pts;floats.push({x,y,txt:'+'+pts,t:1});
   }
@@ -415,6 +437,8 @@ function miss(k){
   if(S.pre){S.pre.miss++;hud()}else hurt();
 }
 function hurt(){
+  /* one miss: next problem is an easier one of the same type; two in a row: the next two */
+  S.missRun++;S.ease=Math.min(2,S.missRun);
   S.lives--;S.streak=0;S.shake=RM?0:.4;S.flash=.6;hud();
   if(S.lives<=0)endGame();
 }
