@@ -1,6 +1,6 @@
 # Number Nebula
 
-A space-arcade math game for kids. Number rocks fall down four lanes; tap the lane (or press 1 to 4) to blast the rock that answers the problem at the top. Twenty sectors run from kindergarten addition through 6th-grade fractions, decimals, ratios and negatives, with a short level check to pick a starting sector. Built for touch on iPad, also works with mouse and keyboard.
+A space-arcade math game for kids with two modes, picked from the start screen. In **Rock Rain**, number rocks fall down four lanes; tap the lane (or press 1 to 4) to blast the rock that answers the problem at the top. In **Orbit Sweep**, space junk with number tags drifts around the cockpit window; tap the piece that answers the problem (sometimes a missing-number one) before the junk closes in. Both share twenty sectors, from kindergarten addition through 6th-grade fractions, decimals, ratios and negatives, with a short level check to pick a starting sector. Built for touch on iPad, also works with mouse and keyboard.
 
 It's a single static page (`index.html`) with no build step and no dependencies. The only external request is the Fredoka font from Google Fonts; it falls back to system fonts offline.
 

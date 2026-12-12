@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Number Nebula</title>
-<meta name="claude:search" content="Number Nebula is a space arcade math game. A small scout ship sits at the bottom while number-carrying rocks drift down four lanes; tap or press 1 to 4 to blast the rock that holds the answer to the sum shown at the top. Twenty sectors run from kindergarten adding through times tables, long division, fractions, decimals, order of operations, ratios, percents and negative numbers, with a quick level check to find a starting point, score, combo multiplier and three shields. Deep teal starfield with a coral planet, rounded friendly lettering, built for touch on a tablet and for mouse and keyboard.">
+<meta name="claude:search" content="Number Nebula is a space arcade math game with two modes. In Rock Rain a small scout ship sits at the bottom while number-carrying rocks drift down four lanes; tap or press 1 to 4 to blast the rock that holds the answer to the sum shown at the top. In Orbit Sweep tin cans, hex nuts, solar panel shards and fuel tanks drift and bounce around the cockpit window carrying number tags; tap the one that answers the sum, sometimes a missing-number sum, before the junk closes in. Twenty sectors run from kindergarten adding through times tables, long division, fractions, decimals, order of operations, ratios, percents and negative numbers, with a quick level check to find a starting point, score, combo multiplier and three shields. Deep teal starfield with a coral planet, rounded friendly lettering, built for touch on a tablet and for mouse and keyboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -52,6 +52,11 @@ h2{font-size:clamp(32px,6vw,44px)}
 .go{width:100%;min-height:58px;background:var(--coral);color:var(--dark);font-size:22px;font-weight:700;border:0;border-radius:16px}
 .alt{width:100%;min-height:50px;margin-top:10px;background:transparent;border:1px solid var(--line);border-radius:16px;font-weight:600}
 .hint{font-size:14px;margin-top:14px!important;text-align:center}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 16px}
+.games button{text-align:left;padding:12px 14px;border-radius:16px;border:2px solid var(--line);background:#0b4652;line-height:1.25;font-size:14px;color:var(--muted)}
+.games button b{display:block;font-size:20px;color:var(--ink);margin-bottom:2px}
+.games button[aria-pressed=true]{border-color:var(--lime);background:#13525e}
+@media(max-width:420px){.games{grid-template-columns:1fr}}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 20px}
 .stats div{background:#0b4652;border-radius:14px;padding:10px 12px}
 .stats b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
@@ -77,12 +82,15 @@ h2{font-size:clamp(32px,6vw,44px)}
 <section class="ov" id="menu">
   <div class="card">
     <h1>Number Nebula</h1>
-    <p>Pip is flying a scout ship through a rocky nebula. Each rock carries a number. Blast the one that answers the sum before it reaches the shield.</p>
-    <div style="height:14px"></div>
+    <div class="games" id="games" role="group" aria-label="Pick a game">
+      <button data-g="rain" aria-pressed="true"><b>Rock Rain</b>Rocks fall down four lanes. Tap the lane with the answer.</button>
+      <button data-g="sweep" aria-pressed="false"><b>Orbit Sweep</b>Junk drifts all over. Find the answer and zap it before it hits the window.</button>
+    </div>
+    <p id="gdesc"></p>
     <button class="go" id="pretest">Find my level</button>
     <p class="hint">A quick level check: the sums get harder until you miss two. Or tap a sector to start there.</p>
     <div class="secs" id="secs"></div>
-    <p class="hint">Tap a rock to fire. On a keyboard, press 1 to 4 for the lanes, P to pause.</p>
+    <p class="hint" id="khint"></p>
   </div>
 </section>
 
@@ -145,11 +153,18 @@ const near=(n,...x)=>[n+1,n-1,n+2,n-2,n+10,n-10,...x].map(I);
 const P=(t,a,w,neg)=>({t,a,w,neg:!!neg});
 const valid=(c,neg)=>!!c&&Number.isFinite(c.v)&&(neg||c.v>=0)&&(!c.int||Number.isInteger(c.v))&&(!c.f||(c.f[1]>0&&c.f[0]>=0&&Number.isInteger(c.f[0])&&Number.isInteger(c.f[1])))&&c.s.length<=6;
 const bump=(a,k)=>a.f&&a.f[1]!==1?F(a.f[0]+k,a.f[1]):a.dec?Hd(Math.round(a.v*100)+k):I(a.v+k);
-function finish(p){
-  const seen=new Set([p.a.k]),out=[];
-  for(const c of shuffle(p.w.slice())){if(out.length>=LANES-1)break;if(valid(c,p.neg)&&!seen.has(c.k)){seen.add(c.k);out.push(c)}}
-  for(let k=1;out.length<LANES-1&&k<60;k++)for(const s of[1,-1]){const c=bump(p.a,k*s);if(out.length<LANES-1&&valid(c,p.neg)&&!seen.has(c.k)){seen.add(c.k);out.push(c)}}
+function finish(p,n){
+  n=n||LANES-1;const seen=new Set([p.a.k]),out=[];
+  for(const c of shuffle(p.w.slice())){if(out.length>=n)break;if(valid(c,p.neg)&&!seen.has(c.k)){seen.add(c.k);out.push(c)}}
+  for(let k=1;out.length<n&&k<60;k++)for(const s of[1,-1]){const c=bump(p.a,k*s);if(out.length<n&&valid(c,p.neg)&&!seen.has(c.k)){seen.add(c.k);out.push(c)}}
   return out;
+}
+/* missing-number twist: "7 + ? = 12". Only for plain whole-number sums with no zeros, so the hidden number is always the one right answer. */
+function missing(p){
+  const t=p.t;
+  if(t.length!==5||typeof t[0]!=='number'||typeof t[2]!=='number'||t[3]!=='='||t[4]!=='?'||!p.a.int||!'+−×÷'.includes(t[1])||!t[0]||!t[2]||!p.a.v)return p;
+  const r=p.a.v,hideB=Math.random()<.5,h=hideB?t[2]:t[0],o=hideB?t[0]:t[2];
+  return P(hideB?[t[0],t[1],'?','=',r]:['?',t[1],t[2],'=',r],I(h),[...near(h),I(r),I(o),I(r+o),I(Math.abs(r-o))]);
 }
 const noCarry=(a,b)=>{let r=0,p=1;while(a||b){r+=((a%10+b%10)%10)*p;a=Math.floor(a/10);b=Math.floor(b/10);p*=10}return r};
 const noBorrow=(a,b)=>{let r=0,p=1;while(a||b){r+=Math.abs(a%10-b%10)*p;a=Math.floor(a/10);b=Math.floor(b/10);p*=10}return r};
@@ -280,11 +295,11 @@ const sfx={
 
 /* ---------- state ---------- */
 const S={mode:'menu',pre:null,warpDone:false,ease:0,missRun:0,startSector:0,best:0,score:0,lives:MAX_LIVES,sector:0,secCount:0,streak:0,right:0,shots:0,
-  wave:null,warp:0,cool:0,shake:0,flash:0,laser:null,shipX:0,shipTX:0,blink:3};
+  wave:null,warp:0,cool:0,shake:0,flash:0,laser:null,reticle:null,shipX:0,shipTX:0,blink:3,game:'rain'};
 let parts=[],floats=[];
 
 /* ---------- layout ---------- */
-let W=1,H=1,dpr=1,topY=120,dangerY=400,laneW=100,rad=40,shipY=0,shipS=40;
+let W=1,H=1,dpr=1,topY=120,dangerY=400,laneW=100,rad=40,shipY=0,shipS=40,consoleH=90,baseR=44;
 const bg=document.createElement('canvas'),bx=bg.getContext('2d');
 const laneX=i=>laneW*(i+.5);
 function layout(){
@@ -299,6 +314,8 @@ function layout(){
   rad=clamp(Math.min(laneW*.36,(dangerY-topY)*.17),24,66);
   shipS=clamp(Math.min(W,H)*.07,30,58);
   shipY=dangerY+(H-dangerY)*.5;
+  consoleH=clamp(H*.13,72,118);
+  baseR=clamp(Math.min(W*.1,(H-consoleH-topY)*.15),28,64);
   if(!S.shipX||S.mode==='menu'){S.shipX=S.shipTX=W/2}else{S.shipX=clamp(S.shipX,0,W);S.shipTX=clamp(S.shipTX,0,W)}
   drawBg();
 }
@@ -335,6 +352,140 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layout);
 /* ---------- stars ---------- */
 const stars=[...Array(150)].map((_,i)=>({x:Math.random(),y:Math.random(),l:i%3}));
 
+/* ---------- game modes: each is a different way to present the same problems ---------- */
+const fnt=sz=>'700 '+Math.round(sz)+'px Fredoka,ui-rounded,system-ui,sans-serif';
+function rr(x,y,w,h,r){r=Math.min(r,w/2,h/2);cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+const newItem=(v,i)=>({i,val:v,alive:true,fade:false,bad:false,a:0,sc:.3,rot:Math.random()*6.3,vr:(Math.random()-.5)*.7});
+const box=()=>({l:10,r:W-10,t:topY+4,b:H-consoleH-28});
+const sweepR=w=>baseR*(.6+.4*(w?Math.min(1,w.p):0));
+const GAMES={
+  rain:{name:'Rock Rain',n:4,slow:1,
+    spawn:vals=>vals.map((v,i)=>Object.assign(newItem(v,i),{lane:i,off:Math.random()*.06,
+      shape:[...Array(9)].map(()=>.84+Math.random()*.2),
+      cr:[...Array(3)].map(()=>[Math.random()*6.3,.25+Math.random()*.4,.1+Math.random()*.09])})),
+    pos:(w,k)=>[laneX(k.lane),rockY(w,k)],
+    impact:(w,k)=>[laneX(k.lane),dangerY],
+    step(){},
+    due:(w,k)=>prog(w,k)>=1,
+    hit:x=>{const w=S.wave,l=clamp(Math.floor(x/(W/LANES)),0,LANES-1);return w&&w.rocks.find(o=>o.lane===l&&o.alive)},
+    key:n=>S.wave&&S.wave.rocks.find(o=>o.lane===n&&o.alive),
+    aim:x=>{S.shipTX=x},
+    from:()=>[[S.shipX,shipY-shipS*.5]],
+    stars(dt,fast){for(const s of stars){s.y+=dt*(.008+s.l*.016)*fast;if(s.y>1){s.y-=1;s.x=Math.random()}}},
+    under(){
+      if(S.mode!=='menu'){cx.strokeStyle='rgba(243,236,216,.05)';cx.lineWidth=1;
+        for(let i=1;i<LANES;i++){cx.beginPath();cx.moveTo(laneW*i,topY);cx.lineTo(laneW*i,dangerY);cx.stroke()}}
+      cx.save();cx.setLineDash([8,10]);cx.lineWidth=S.flash>0?4:2;
+      cx.strokeStyle=S.flash>0?'rgba(255,111,89,'+(.4+S.flash)+')':'rgba(200,241,105,.4)';
+      cx.beginPath();cx.moveTo(0,dangerY);cx.quadraticCurveTo(W/2,dangerY+18,W,dangerY);cx.stroke();cx.restore();
+    },
+    items(w){for(const k of w.rocks)drawRock(w,k)},
+    over(){drawShip(S.shipX,shipY,shipS,T)}
+  },
+  sweep:{name:'Orbit Sweep',n:5,slow:1.15,transform:missing,
+    spawn(vals){
+      const b=box(),out=[],R=baseR;
+      for(const v of vals){let x=W/2,y=(b.t+b.b)/2,ok=false;
+        for(let t=0;t<80&&!ok;t++){x=b.l+R+Math.random()*Math.max(1,b.r-b.l-2*R);y=b.t+R+Math.random()*Math.max(1,b.b-b.t-2*R);ok=out.every(o=>Math.hypot(o.x-x,o.y-y)>R*2.3)}
+        const a=Math.random()*6.3,sp=14+Math.random()*18;
+        out.push(Object.assign(newItem(v,out.length),{x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,kind:rnd(0,3),vr:(Math.random()-.5)*.5}));
+      }
+      return out;
+    },
+    pos:(w,k)=>[k.x,k.y],
+    impact:(w,k)=>[k.x,k.y],
+    step(w,dt){
+      const b=box(),R=sweepR(w);
+      for(const k of w.rocks){k.x+=k.vx*dt;k.y+=k.vy*dt;
+        if(k.x<b.l+R){k.x=b.l+R;k.vx=Math.abs(k.vx)}if(k.x>b.r-R){k.x=b.r-R;k.vx=-Math.abs(k.vx)}
+        if(k.y<b.t+R){k.y=b.t+R;k.vy=Math.abs(k.vy)}if(k.y>b.b-R){k.y=b.b-R;k.vy=-Math.abs(k.vy)}}
+      const L=w.rocks.filter(k=>k.alive&&!k.fade);
+      for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+        const a=L[i],c=L[j],dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy)||1,m=R*2.1;
+        if(d<m){const p=(m-d)/2,ux=dx/d,uy=dy/d;a.x-=ux*p;a.y-=uy*p;c.x+=ux*p;c.y+=uy*p;
+          const ra=a.vx*ux+a.vy*uy,rc=c.vx*ux+c.vy*uy;if(ra-rc>0){a.vx+=(rc-ra)*ux;a.vy+=(rc-ra)*uy;c.vx+=(ra-rc)*ux;c.vy+=(ra-rc)*uy}}}
+    },
+    due:w=>w.p>=1,
+    hit(x,y){const w=S.wave;if(!w)return null;const R=sweepR(w);let best=null,bd=1e9;
+      for(const k of w.rocks){if(!k.alive)continue;const d=Math.hypot(k.x-x,k.y-y);if(d<R*1.05+16&&d<bd){bd=d;best=k}}return best},
+    key(n){const w=S.wave;if(!w)return null;return w.rocks.filter(k=>k.alive).sort((a,b)=>a.x-b.x)[n]},
+    aim(){},
+    from:()=>[[W*.07,H-consoleH*.45],[W*.93,H-consoleH*.45]],
+    stars(dt,fast){for(const s of stars){const dx=s.x-.5,dy=s.y-.45,f=dt*(.1+s.l*.12)*fast;s.x+=dx*f;s.y+=dy*f;
+      if(s.x<0||s.x>1||s.y<0||s.y>1){const a=Math.random()*6.3,r=.03+Math.random()*.2;s.x=.5+Math.cos(a)*r;s.y=.45+Math.sin(a)*r}}},
+    under(){},
+    items(w){const R=sweepR(w);for(const k of w.rocks)drawJunk(k,R)},
+    over(){drawCockpit()}
+  }
+};
+const G=()=>GAMES[S.game]||GAMES.rain;
+function drawJunk(k,R){
+  if(k.a<=0)return;const r=R*k.sc;
+  cx.save();cx.globalAlpha=k.a*(k.bad?.55:1);cx.translate(k.x,k.y);cx.rotate(k.rot);
+  const metal=(a,b)=>{const g=cx.createLinearGradient(-r,-r,r,r);g.addColorStop(0,a);g.addColorStop(1,b);return g};
+  cx.lineJoin='round';cx.lineWidth=Math.max(1.5,r*.05);cx.strokeStyle='rgba(2,20,26,.75)';
+  if(k.kind===0){/* dented tin can */
+    rr(-r*.5,-r*.75,r,r*1.5,r*.12);cx.fillStyle=metal('#eef2f2','#7d8c8f');cx.fill();cx.stroke();
+    cx.save();rr(-r*.5,-r*.75,r,r*1.5,r*.12);cx.clip();
+    cx.fillStyle='#ff6f59';cx.fillRect(-r*.5,-r*.25,r,r*.5);cx.fillStyle='rgba(2,20,26,.25)';cx.fillRect(r*.18,-r*.75,r*.32,r*1.5);cx.restore();
+    cx.beginPath();cx.ellipse(0,-r*.75,r*.5,r*.14,0,0,6.2832);cx.fillStyle='#f6f8f8';cx.fill();cx.stroke();
+  }else if(k.kind===1){/* broken solar panel */
+    cx.beginPath();cx.moveTo(-r*.85,-r*.55);cx.lineTo(r*.8,-r*.62);cx.lineTo(r*.62,-r*.08);cx.lineTo(r*.85,r*.18);cx.lineTo(r*.72,r*.58);cx.lineTo(-r*.8,r*.62);cx.closePath();
+    cx.fillStyle=metal('#4a8cc0','#123a5c');cx.fill();
+    cx.save();cx.clip();cx.strokeStyle='rgba(205,232,255,.35)';cx.lineWidth=Math.max(1,r*.03);
+    for(let i=-2;i<=2;i++){cx.beginPath();cx.moveTo(i*r*.33,-r);cx.lineTo(i*r*.33,r);cx.stroke()}
+    for(let i=-1;i<=1;i++){cx.beginPath();cx.moveTo(-r,i*r*.36);cx.lineTo(r,i*r*.36);cx.stroke()}
+    cx.restore();cx.strokeStyle='#c9d3d4';cx.lineWidth=Math.max(2,r*.07);cx.stroke();
+  }else if(k.kind===2){/* hex nut */
+    cx.beginPath();for(let i=0;i<6;i++){const a=i/6*6.2832;cx.lineTo(Math.cos(a)*r*.78,Math.sin(a)*r*.78)}cx.closePath();
+    cx.fillStyle=metal('#f2f4f4','#6f7d80');cx.fill();cx.stroke();
+    cx.beginPath();cx.arc(0,0,r*.34,0,6.2832);cx.fillStyle='#0b3c47';cx.fill();cx.stroke();
+  }else{/* little fuel tank */
+    cx.fillStyle='#c9d3d4';cx.fillRect(-r*.13,-r*.88,r*.26,r*.3);cx.strokeRect(-r*.13,-r*.88,r*.26,r*.3);
+    cx.beginPath();cx.arc(0,0,r*.64,0,6.2832);cx.fillStyle=metal('#ffb08f','#a8402e');cx.fill();cx.stroke();
+    cx.fillStyle='rgba(2,20,26,.22)';cx.fillRect(-r*.62,-r*.08,r*1.24,r*.16);
+  }
+  cx.strokeStyle='rgba(255,250,235,.6)';cx.lineWidth=Math.max(1.5,r*.05);cx.beginPath();cx.arc(0,0,r*.55,3.7,4.5);cx.stroke();
+  cx.restore();
+  badge(k.val,k.x,k.y,r,k.bad,k.a);
+}
+function badge(v,x,y,r,bad,a){
+  const fs=clamp(r*.55,15,30),fr=isFrac(v),f2=fs*.78;
+  cx.save();cx.globalAlpha=a;cx.font=fnt(fr?f2:fs);
+  const tw=fr?Math.max(cx.measureText(String(v.f[0])).width,cx.measureText(String(v.f[1])).width):cx.measureText(v.s).width;
+  const bw=tw+fs*.8,bh=fr?f2*2.5:fs*1.3;
+  rr(x-bw/2,y-bh/2,bw,bh,Math.min(bh/2,fs*.5));cx.fillStyle=bad?'#8c989a':'#f6eedb';cx.fill();cx.lineWidth=2;cx.strokeStyle='#10262c';cx.stroke();
+  cx.fillStyle='#10262c';cx.textAlign='center';cx.textBaseline='middle';
+  if(fr){cx.fillText(String(v.f[0]),x,y-f2*.6);cx.fillText(String(v.f[1]),x,y+f2*.68);cx.fillRect(x-tw/2-2,y-1,tw+4,2.5)}
+  else cx.fillText(v.s,x,y+fs*.04);
+  cx.restore();
+}
+function drawCockpit(){
+  const top=H-consoleH,edge=top-24;
+  const g=cx.createLinearGradient(0,edge,0,H);g.addColorStop(0,'#0e4f5b');g.addColorStop(1,'#04232a');
+  cx.fillStyle=g;cx.beginPath();cx.moveTo(0,edge);cx.quadraticCurveTo(W/2,top+20,W,edge);cx.lineTo(W,H);cx.lineTo(0,H);cx.closePath();cx.fill();
+  cx.strokeStyle=S.flash>0?'#ff6f59':'#1f6f7b';cx.lineWidth=3;cx.beginPath();cx.moveTo(0,edge);cx.quadraticCurveTo(W/2,top+20,W,edge);cx.stroke();
+  const er=clamp(consoleH*.16,9,16);
+  for(const[ex,ey]of GAMES.sweep.from()){
+    cx.beginPath();cx.arc(ex,ey,er,0,6.2832);cx.fillStyle='#ff6f59';cx.fill();cx.strokeStyle='#10262c';cx.lineWidth=3;cx.stroke();
+    cx.beginPath();cx.arc(ex,ey,er*.42,0,6.2832);cx.fillStyle='#ffd27a';cx.fill();
+  }
+  const mw=Math.min(W*.44,300),mx=W/2-mw/2,my=H-consoleH*.42,w=S.wave,p=w&&w.st==='fall'?Math.min(1,w.p):0;
+  rr(mx,my-7,mw,14,7);cx.fillStyle='#03181e';cx.fill();
+  if(p>0){rr(mx,my-7,Math.max(14,mw*p),14,7);cx.fillStyle=p>.75?'#ff6f59':'#c8f169';cx.fill()}
+  cx.font=fnt(13);cx.fillStyle='#9fc3c4';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('Junk closing in',W/2,my-19);
+  pipHead(mx-24,my,clamp(consoleH*.22,13,22));
+}
+function pipHead(x,y,r){
+  cx.beginPath();cx.arc(x,y,r,0,6.2832);const g=cx.createLinearGradient(x-r,y-r,x+r,y+r);g.addColorStop(0,'#7fe3da');g.addColorStop(1,'#0e5b63');
+  cx.fillStyle=g;cx.fill();cx.strokeStyle='#10262c';cx.lineWidth=2;cx.stroke();
+  cx.beginPath();cx.arc(x,y+r*.15,r*.62,0,6.2832);cx.fillStyle='#f3ecd8';cx.fill();
+  cx.fillStyle='#10262c';const open=S.blink>0;
+  for(const d of[-1,1]){cx.beginPath();if(open)cx.arc(x+d*r*.24,y+r*.08,r*.11,0,6.2832);else cx.rect(x+d*r*.24-r*.11,y+r*.06,r*.22,r*.05);cx.fill()}
+  cx.strokeStyle='#f3ecd8';cx.lineWidth=2;cx.beginPath();cx.moveTo(x+r*.2,y-r*.9);cx.lineTo(x+r*.35,y-r*1.35);cx.stroke();
+  cx.beginPath();cx.arc(x+r*.35,y-r*1.35,r*.14,0,6.2832);cx.fillStyle='#ff6f59';cx.fill();
+}
+
 /* ---------- HUD ---------- */
 const shield='<svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg>';
 function hud(){
@@ -361,7 +512,7 @@ function showBanner(top,sub,ms){
 /* ---------- game flow ---------- */
 function begin(sector,pre){
   au();
-  Object.assign(S,{ease:0,missRun:0,mode:'play',pre:pre?{i:0,miss:0,best:-1}:null,score:0,lives:MAX_LIVES,sector,secCount:0,streak:0,right:0,shots:0,wave:null,warp:1.2,warpDone:true,cool:0,shake:0,flash:0,laser:null});
+  Object.assign(S,{reticle:null,ease:0,missRun:0,mode:'play',pre:pre?{i:0,miss:0,best:-1}:null,score:0,lives:MAX_LIVES,sector,secCount:0,streak:0,right:0,shots:0,wave:null,warp:1.2,warpDone:true,cool:0,shake:0,flash:0,laser:null});
   parts=[];floats=[];
   for(const id of['#menu','#over','#paused'])$(id).hidden=true;
   plainProb('Get ready');
@@ -388,30 +539,29 @@ function nextWave(){
   }
   S.warpDone=false;
   const sec=SECTORS[S.sector],useEasy=!S.pre&&S.ease>0&&sec.easy;if(useEasy)S.ease--;
-  const pr=(useEasy?sec.easy:sec.gen)(),vals=shuffle([pr.a,...finish(pr)]);
-  /* guards: the answer is always one of the rocks, and every lane is on screen */
-  if(!vals.some(v=>v.k===pr.a.k))vals[rnd(0,LANES-1)]=pr.a;
+  const gm=G();let pr=(useEasy?sec.easy:sec.gen)();
+  if(gm.transform&&!S.pre&&!useEasy&&Math.random()<.35)pr=gm.transform(pr);
+  const vals=shuffle([pr.a,...finish(pr,gm.n-1)]);
+  /* guards: the answer is always one of the targets, and the whole field is on screen */
+  if(!vals.some(v=>v.k===pr.a.k))vals[rnd(0,gm.n-1)]=pr.a;
   if(Math.abs(cv.getBoundingClientRect().width-W)>1)layout();
   const T=S.pre?sec.t*1.1:Math.max(sec.t*.6,4,sec.t*(1-.035*Math.min(S.secCount,PER_SECTOR))-.15*Math.max(0,S.secCount-PER_SECTOR));
-  S.wave={pr,T,p:0,st:'fall',t:0,rocks:vals.map((v,i)=>({lane:i,val:v,alive:true,fade:false,bad:false,a:0,sc:.3,
-    off:Math.random()*.06,rot:Math.random()*6.3,vr:(Math.random()-.5)*.7,
-    shape:[...Array(9)].map(()=>.84+Math.random()*.2),
-    cr:[...Array(3)].map(()=>[Math.random()*6.3,.25+Math.random()*.4,.1+Math.random()*.09])}))};
+  S.wave={pr,T:T*gm.slow,p:0,st:'fall',t:0,rocks:gm.spawn(vals)};
   showProb('');hud();
 }
 const prog=(w,k)=>clamp((w.p-k.off)/(1-k.off),0,1);
 const rockY=(w,k)=>{const y0=topY+rad*1.05,y1=dangerY-rad*.35;return y0+(y1-y0)*prog(w,k)};
 const isAns=(w,k)=>k.val.k===w.pr.a.k;
-function fire(l){
+function shoot(k){
   const w=S.wave;
-  if(S.mode!=='play'||!w||w.st!=='fall'||S.cool>0)return;
-  const k=w.rocks.find(o=>o.lane===l&&o.alive);if(!k)return;
-  S.cool=.22;S.shipTX=laneX(l);S.shots++;
-  S.laser={x:laneX(l),y:rockY(w,k),t:.16};sfx.zap();
+  if(S.mode!=='play'||!w||w.st!=='fall'||S.cool>0||!k||!k.alive)return;
+  const[x,y]=G().pos(w,k);
+  S.cool=.22;G().aim(x);S.shots++;
+  S.laser={x,y,t:.16};sfx.zap();
   if(isAns(w,k))good(k);else bad(k);
 }
 function good(k){
-  const w=S.wave,x=laneX(k.lane),y=rockY(w,k);
+  const w=S.wave,[x,y]=G().pos(w,k);
   k.alive=false;burst(x,y,['#f2cf98','#ffd27a','#ff8a63','#f3ecd8'],30);sfx.boom();sfx.good();
   if(S.pre){S.pre.best=S.sector;S.pre.i++;floats.push({x,y,txt:'Nice',t:1})}
   else{
@@ -424,15 +574,15 @@ function good(k){
 }
 function reveal(w,t){w.st='miss';w.t=t;for(const o of w.rocks)if(o.alive&&!isAns(w,o))o.fade=true;showProb('miss')}
 function bad(k){
-  const w=S.wave,x=laneX(k.lane),y=rockY(w,k);
+  const w=S.wave,[x,y]=G().pos(w,k);
   k.alive=false;k.bad=true;k.fade=true;burst(x,y,['#7d8a8c','#a9b4b5'],14);sfx.bad();
   probEl.classList.remove('shake');void probEl.offsetWidth;probEl.classList.add('shake');
   if(S.pre){S.pre.miss++;reveal(w,1.8);hud();return}
   hurt();
 }
 function miss(k){
-  const w=S.wave,x=laneX(k.lane);
-  k.alive=false;burst(x,dangerY,['#ff6f59','#ffd27a','#f3ecd8'],34);sfx.hit();
+  const w=S.wave,[x,y]=G().impact(w,k);
+  k.alive=false;burst(x,y,['#ff6f59','#ffd27a','#f3ecd8'],34);sfx.hit();
   w.st='miss';w.t=1.6;for(const o of w.rocks)if(o.alive)o.fade=true;showProb('miss');
   if(S.pre){S.pre.miss++;hud()}else hurt();
 }
@@ -468,7 +618,8 @@ function burst(x,y,cols,n){
 /* ---------- update ---------- */
 function update(dt){
   const fast=S.warp>0&&S.mode==='play'?7:1;
-  if(!RM)for(const s of stars){s.y+=dt*(.008+s.l*.016)*fast;if(s.y>1){s.y-=1;s.x=Math.random()}}
+  if(!RM)G().stars(dt,fast);
+  if(S.reticle){S.reticle.t-=dt;if(S.reticle.t<=0)S.reticle=null}
   for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy*=.97;p.m-=dt/p.life}
   parts=parts.filter(p=>p.m>0);
   for(const f of floats){f.t-=dt;f.y-=40*dt}
@@ -480,12 +631,13 @@ function update(dt){
   const w=S.wave;
   if(w)for(const k of w.rocks){k.rot+=k.vr*dt;k.sc=Math.min(1,k.sc+dt*3);k.a=k.fade?Math.max(0,k.a-dt*3):Math.min(1,k.a+dt*4)}
   if(S.mode!=='play')return;
+  if(w)G().step(w,dt);
   if(S.warp>0){S.warp-=dt;if(S.warp<=0)nextWave();return}
   if(!w)return;
   if(w.st==='fall'){
     w.p+=dt/w.T;
     const c=w.rocks.find(k=>isAns(w,k));
-    if(c.alive&&prog(w,c)>=1)miss(c);
+    if(c.alive&&G().due(w,c))miss(c);
   }else{w.t-=dt;if(w.t<=0&&S.lives>0)nextWave()}
 }
 
@@ -564,24 +716,26 @@ function draw(){
   const streak=S.warp>0&&S.mode==='play'&&!RM;
   for(const s of stars){
     const x=s.x*W,y=s.y*H,z=s.l;cx.fillStyle=cx.strokeStyle='rgba(243,236,216,'+(.3+z*.25)+')';
-    if(streak){cx.lineWidth=1+z*.5;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x,y-10-z*18);cx.stroke()}
+    if(streak){cx.lineWidth=1+z*.5;cx.beginPath();cx.moveTo(x,y);
+      if(S.game==='sweep'){const dx=s.x-.5,dy=s.y-.45,d=Math.hypot(dx,dy)||1,l=10+z*18;cx.lineTo(x-dx/d*l,y-dy/d*l)}else cx.lineTo(x,y-10-z*18);cx.stroke()}
     else cx.fillRect(x,y,1+z*.7,1+z*.7);
   }
-  if(S.mode!=='menu'){
-    cx.strokeStyle='rgba(243,236,216,.05)';cx.lineWidth=1;
-    for(let i=1;i<LANES;i++){cx.beginPath();cx.moveTo(laneW*i,topY);cx.lineTo(laneW*i,dangerY);cx.stroke()}
-  }
-  cx.save();cx.setLineDash([8,10]);cx.lineWidth=S.flash>0?4:2;
-  cx.strokeStyle=S.flash>0?'rgba(255,111,89,'+(.4+S.flash)+')':'rgba(200,241,105,.4)';
-  cx.beginPath();cx.moveTo(0,dangerY);cx.quadraticCurveTo(W/2,dangerY+18,W,dangerY);cx.stroke();cx.restore();
-  if(S.wave)for(const k of S.wave.rocks)drawRock(S.wave,k);
+  const gm=G();
+  gm.under();
+  if(S.wave)gm.items(S.wave);
+  if(S.reticle){const r=S.reticle,a=r.t/.3,R=14+(1-a)*10;cx.strokeStyle='rgba(200,241,105,'+a+')';cx.lineWidth=2;
+    cx.beginPath();cx.arc(r.x,r.y,R,0,6.2832);cx.moveTo(r.x-R-6,r.y);cx.lineTo(r.x-R+6,r.y);cx.moveTo(r.x+R-6,r.y);cx.lineTo(r.x+R+6,r.y);
+    cx.moveTo(r.x,r.y-R-6);cx.lineTo(r.x,r.y-R+6);cx.moveTo(r.x,r.y+R-6);cx.lineTo(r.x,r.y+R+6);cx.stroke()}
   if(S.laser){
-    const a=S.laser.t/.16,y0=shipY-shipS*.5;
-    cx.strokeStyle='rgba(255,111,89,'+a+')';cx.lineWidth=8*a+2;cx.lineCap='round';
-    cx.beginPath();cx.moveTo(S.shipX,y0);cx.lineTo(S.laser.x,S.laser.y);cx.stroke();
-    cx.strokeStyle='rgba(255,246,222,'+a+')';cx.lineWidth=3*a+1;cx.stroke();cx.lineCap='butt';
+    const a=S.laser.t/.16;cx.lineCap='round';
+    for(const[x0,y0]of gm.from()){
+      cx.strokeStyle='rgba(255,111,89,'+a+')';cx.lineWidth=8*a+2;
+      cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(S.laser.x,S.laser.y);cx.stroke();
+      cx.strokeStyle='rgba(255,246,222,'+a+')';cx.lineWidth=3*a+1;cx.stroke();
+    }
+    cx.lineCap='butt';
   }
-  drawShip(S.shipX,shipY,shipS,T);
+  gm.over();
   for(const p of parts){cx.globalAlpha=Math.max(0,p.m);cx.fillStyle=p.c;cx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}
   cx.globalAlpha=1;
   cx.font='700 26px Fredoka,ui-rounded,system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='middle';
@@ -599,12 +753,12 @@ function frame(now){
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault();au();
   if(S.mode!=='play')return;
-  const r=cv.getBoundingClientRect(),l=clamp(Math.floor((e.clientX-r.left)/(r.width/LANES)),0,LANES-1);
-  fire(l);
+  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,k=G().hit(x,y);
+  if(k)shoot(k);else if(S.game==='sweep'&&S.wave&&S.wave.st==='fall')S.reticle={x,y,t:.3};
 });
 document.addEventListener('keydown',e=>{
   if(e.repeat)return;
-  if(e.key>='1'&&e.key<=String(LANES)){au();fire(+e.key-1);return}
+  if(e.key>='1'&&e.key<=String(G().n)){au();shoot(G().key(+e.key-1));return}
   if(e.key==='p'||e.key==='P'||e.key==='Escape'){if(S.mode==='play')pause();else if(S.mode==='pause')resume();return}
   if(e.key==='m'||e.key==='M'){toggleMute();return}
   if(e.key==='Enter'&&(document.activeElement===document.body||!document.activeElement)){
@@ -627,6 +781,16 @@ $('#again').addEventListener('click',()=>startGame(S.startSector));
 $('#resume').addEventListener('click',resume);
 $('#quit').addEventListener('click',toMenu);
 $('#toMenu').addEventListener('click',toMenu);
+const GTXT={
+  rain:['Pip is flying a scout ship through a rocky nebula. Each rock carries a number. Blast the one that answers the sum before it reaches the shield.','Tap a rock to fire. On a keyboard, press 1 to 4 for the lanes, P to pause.','Play field: four lanes of number rocks falling toward your ship'],
+  sweep:['Pip is cleaning up the orbit lanes. Bits of junk drift around with numbers on them, and sometimes the sum hides a number for you to find. Zap the right piece before it hits the window.','Tap a piece of junk to zap it. On a keyboard, press 1 to 5 for the pieces from left to right, P to pause.','Play field: floating junk with numbers drifting toward your window']
+};
+function setGame(id){
+  if(!GAMES[id])id='rain';S.game=id;store.set('game',id);
+  for(const b of document.querySelectorAll('#games button'))b.setAttribute('aria-pressed',String(b.dataset.g===id));
+  $('#gdesc').textContent=GTXT[id][0];$('#khint').textContent=GTXT[id][1];cv.setAttribute('aria-label',GTXT[id][2]);
+}
+$('#games').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setGame(b.dataset.g)});
 const secs=$('#secs');
 function renderSecs(){
   secs.innerHTML=SECTORS.map((s,i)=>'<button data-i="'+i+'" aria-pressed="'+(i===S.startSector)+'"><b>Sector '+(i+1)+' · Grade '+s.gr+'</b>'+s.name+'</button>').join('');
@@ -642,8 +806,9 @@ function start(data){
   data=data||{};
   S.best=Math.max(+data.best||0,+store.get('best',0)||0);
   S.startSector=clamp(+(data.sector??store.get('sector',0))||0,0,SECTORS.length-1);
+  setGame(data.game||store.get('game','rain'));
   renderSecs();setMuteIcon();layout();hud();
-  window.claude?.hot?.snapshot?.(()=>({best:S.best,sector:S.startSector}));
+  window.claude?.hot?.snapshot?.(()=>({best:S.best,sector:S.startSector,game:S.game}));
   requestAnimationFrame(t=>{last=t;frame(t)});
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
