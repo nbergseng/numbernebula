@@ -848,23 +848,34 @@ const ITEMS=[
   {id:'scout',cat:'ship',name:'Scout',price:0},{id:'hauler',cat:'ship',name:'Hauler',price:40},{id:'dart',cat:'ship',name:'Dart',price:60},{id:'manta',cat:'ship',name:'Manta',price:90},
   {id:'coral',cat:'paint',name:'Coral',price:0},{id:'lime',cat:'paint',name:'Lime',price:15},{id:'sky',cat:'paint',name:'Sky',price:15},{id:'violet',cat:'paint',name:'Violet',price:15},{id:'sun',cat:'paint',name:'Sunshine',price:15},
   {id:'plain',cat:'decal',name:'Plain',price:0},{id:'stripe',cat:'decal',name:'Racing stripe',price:20},{id:'stars',cat:'decal',name:'Stars',price:20},{id:'flame',cat:'decal',name:'Flames',price:20},{id:'checks',cat:'decal',name:'Checks',price:20},
-  {id:'nogear',cat:'gear',name:'No gear',price:0},{id:'cap',cat:'gear',name:'Cap',price:25},{id:'goggles',cat:'gear',name:'Goggles',price:25},{id:'bowtie',cat:'gear',name:'Bow tie',price:25},{id:'phones',cat:'gear',name:'Headphones',price:25}
+  {id:'nogear',cat:'gear',name:'Nothing',price:0},{id:'cap',cat:'gear',name:'Cap',price:25},{id:'tophat',cat:'gear',name:'Top hat',price:30},{id:'monocle',cat:'gear',name:'Monocle',price:25},{id:'goggles',cat:'gear',name:'Goggles',price:25},{id:'bowtie',cat:'gear',name:'Bow tie',price:25},{id:'phones',cat:'gear',name:'Headphones',price:25}
 ];
 const CATS=[['ship','Ships'],['paint','Paint'],['decal','Decals'],['gear','Outfits for Pip']];
 const itemOf=id=>ITEMS.find(i=>i.id===id);
-const ECON={bolts:0,owned:new Set(ITEMS.filter(i=>!i.price).map(i=>i.id)),look:{ship:'scout',paint:'coral',decal:'plain',gear:'nogear'},fleet:0,tier:-1};
+const ECON={bolts:0,owned:new Set(ITEMS.filter(i=>!i.price).map(i=>i.id)),look:{ship:'scout',paint:'coral',decal:'plain',gear:[]},fleet:0,tier:-1};
 function loadEcon(d){
   d=d||{};const own=d.owned||store.get('owned',[]),look=d.look||store.get('look',{});
   ECON.bolts=Math.max(0,+(d.bolts??store.get('bolts',0))||0);ECON.fleet=Math.max(0,+(d.fleet??store.get('fleet',0))||0);
   ECON.tier=clamp(+(d.tier??store.get('tier',-1)),-1,TIERS.length-1);if(!Number.isFinite(ECON.tier))ECON.tier=-1;
   if(Array.isArray(own))for(const id of own)if(itemOf(id))ECON.owned.add(id);
-  for(const c of['ship','paint','decal','gear'])if(look&&itemOf(look[c])&&itemOf(look[c]).cat===c&&ECON.owned.has(look[c]))ECON.look[c]=look[c];
+  for(const c of['ship','paint','decal'])if(look&&itemOf(look[c])&&itemOf(look[c]).cat===c&&ECON.owned.has(look[c]))ECON.look[c]=look[c];
+  /* outfits are a list now; older saves kept a single id */
+  const g=look&&look.gear,worn=Array.isArray(g)?g:typeof g==='string'?[g]:[];
+  ECON.look.gear=[];for(const id of worn)wear(id);
 }
 function saveEcon(){store.set('bolts',ECON.bolts);store.set('owned',[...ECON.owned]);store.set('look',ECON.look);store.set('fleet',ECON.fleet);store.set('tier',ECON.tier)}
 function addBolts(n){ECON.bolts+=n;S.runBolts=(S.runBolts||0)+n;saveEcon();hud()}
 /* a free surprise after a good run: always something new, and never something you pay bolts to gamble on */
 function drop(){const left=ITEMS.filter(i=>i.price&&!ECON.owned.has(i.id));if(!left.length){addBolts(10);return null}const it=pick(left);ECON.owned.add(it.id);saveEcon();return it}
 const paint=()=>PAINTS[ECON.look.paint]||PAINTS.coral;
+/* Pip can mix outfits freely, but only one hat at a time */
+const HATS=['cap','tophat'],GEAR_ORDER=['phones','goggles','cap','tophat','monocle','bowtie'];
+const wearing=id=>id==='nogear'?!ECON.look.gear.length:ECON.look.gear.includes(id);
+function wear(id){const it=itemOf(id);if(!it||it.cat!=='gear'||!ECON.owned.has(id))return;
+  if(id==='nogear'){ECON.look.gear=[];return}
+  let g=ECON.look.gear.filter(x=>x!==id&&!(HATS.includes(id)&&HATS.includes(x)));g.push(id);
+  ECON.look.gear=GEAR_ORDER.filter(x=>g.includes(x))}
+function toggleGear(id){if(id!=='nogear'&&wearing(id))ECON.look.gear=ECON.look.gear.filter(x=>x!==id);else wear(id)}
 
 /* ---------- shipyard ships: each part is a path in unit space, built in order: hull, wings, engine, boosters ---------- */
 const circ=(x,y,r)=>{cx.moveTo(x+r,y);cx.arc(x,y,r,0,6.2832)};
@@ -924,9 +935,19 @@ function drawYardShip(x,y,s,built,look,flame){
   cx.restore();
 }
 /* Pip's gear, drawn over the head that pip() just drew */
-function pipGear(x,y,r){
-  const id=ECON.look.gear,[pc]=paint();cx.strokeStyle='#10262c';cx.lineWidth=2;
-  if(id==='cap'){cx.beginPath();cx.arc(x,y-r*.28,r*.92,Math.PI*1.08,Math.PI*1.92);cx.closePath();cx.fillStyle=pc;cx.fill();cx.stroke();
+function pipGear(x,y,r){for(const id of ECON.look.gear||[])pipPiece(id,x,y,r)}
+function pipPiece(id,x,y,r){
+  const [pc]=paint();cx.strokeStyle='#10262c';cx.lineWidth=2;
+  if(id==='tophat'){cx.save();cx.translate(x-r*.12,y-r*.8);cx.rotate(-.14);
+    rr(-r*.42,-r*.95,r*.84,r*.95,r*.06);cx.fillStyle='#1d2b30';cx.fill();cx.stroke();
+    cx.fillStyle=pc;cx.fillRect(-r*.42,-r*.3,r*.84,r*.18);cx.strokeRect(-r*.42,-r*.3,r*.84,r*.18);
+    cx.beginPath();cx.ellipse(0,0,r*.72,r*.13,0,0,6.2832);cx.fillStyle='#1d2b30';cx.fill();cx.stroke();
+    cx.strokeStyle='rgba(243,236,216,.35)';cx.beginPath();cx.moveTo(-r*.3,-r*.85);cx.lineTo(-r*.3,-r*.4);cx.stroke();cx.restore()}
+  else if(id==='monocle'){const mx=x+r*.26,my=y-r*.05,mr=r*.2;
+    cx.beginPath();cx.arc(mx,my,mr,0,6.2832);cx.fillStyle='rgba(255,255,255,.22)';cx.fill();cx.lineWidth=Math.max(2,r*.07);cx.strokeStyle='#ffd27a';cx.stroke();
+    cx.lineWidth=1.5;cx.setLineDash([3,3]);cx.beginPath();cx.moveTo(mx+mr*.7,my+mr*.7);cx.quadraticCurveTo(x+r*.75,y+r*.45,x+r*.5,y+r*.85);cx.stroke();cx.setLineDash([]);
+    cx.strokeStyle='#10262c';cx.lineWidth=1;cx.beginPath();cx.arc(mx,my,mr+r*.045,0,6.2832);cx.stroke()}
+  else if(id==='cap'){cx.beginPath();cx.arc(x,y-r*.28,r*.92,Math.PI*1.08,Math.PI*1.92);cx.closePath();cx.fillStyle=pc;cx.fill();cx.stroke();
     cx.beginPath();cx.ellipse(x+r*.62,y-r*.42,r*.5,r*.12,-.12,0,6.2832);cx.fill();cx.stroke();cx.fillStyle='#f6eedb';cx.beginPath();cx.arc(x,y-r*1.15,r*.1,0,6.2832);cx.fill();cx.stroke()}
   else if(id==='goggles'){cx.fillStyle='#10262c';cx.fillRect(x-r*.98,y-r*.66,r*1.96,r*.14);
     for(const d of[-1,1]){cx.beginPath();cx.arc(x+d*r*.32,y-r*.6,r*.22,0,6.2832);cx.fillStyle='#ffd27a';cx.fill();cx.stroke();cx.beginPath();cx.arc(x+d*r*.32,y-r*.6,r*.13,0,6.2832);cx.fillStyle='#7fe3da';cx.fill()}}
@@ -1272,24 +1293,24 @@ function thumb(it){
   const look=Object.assign({},ECON.look);if(it.cat!=='gear')look[it.cat]=it.id;
   const key=it.id+'|'+(it.cat==='gear'?ECON.look.paint:JSON.stringify(look));
   if(!thumbs.has(key))thumbs.set(key,paintTo(132,96,()=>{
-    if(it.cat==='gear'){const g=ECON.look.gear;ECON.look.gear=it.id;pip(66,54,25);ECON.look.gear=g}
+    if(it.cat==='gear'){const g=ECON.look.gear;ECON.look.gear=it.id==='nogear'?[]:[it.id];pip(66,58,24);ECON.look.gear=g}
     else drawYardShip(66,48,31,4,look,0)}));
   return thumbs.get(key);
 }
 function renderShop(){
   $('#sBolts').textContent=ECON.bolts;
   $('#sFleet').textContent=ECON.fleet?'You\'ve launched '+ECON.fleet+' ship'+(ECON.fleet===1?'':'s')+' so far.':'Every ship you launch in the Shipyard earns bolts too.';
-  $('#sList').innerHTML=CATS.map(([c,label])=>'<h3>'+label+'</h3><div class="items">'+ITEMS.filter(i=>i.cat===c).map(it=>{
-    const own=ECON.owned.has(it.id),on=ECON.look[c]===it.id,
-      st=on?'Using':own?'Tap to use':shopPend===it.id?'Tap again to buy':it.price>ECON.bolts?it.price+' bolts · need '+(it.price-ECON.bolts)+' more':it.price+' bolts';
+  $('#sList').innerHTML=CATS.map(([c,label])=>'<h3>'+label+'</h3>'+(c==='gear'?'<p class="hint">Mix and match! Pip can wear lots at once, but only one hat.</p>':'')+'<div class="items">'+ITEMS.filter(i=>i.cat===c).map(it=>{
+    const own=ECON.owned.has(it.id),gear=c==='gear',on=gear?wearing(it.id):ECON.look[c]===it.id,
+      st=gear&&it.id==='nogear'?(on?'Wearing nothing':'Take it all off'):on?(gear?'Wearing · tap to take off':'Using'):own?(gear?'Tap to wear':'Tap to use'):shopPend===it.id?'Tap again to buy':it.price>ECON.bolts?it.price+' bolts · need '+(it.price-ECON.bolts)+' more':it.price+' bolts';
     return '<button data-id="'+it.id+'" aria-pressed="'+on+'"'+(shopPend===it.id?' class="pend"':'')+'><img alt="" src="'+thumb(it)+'"><b>'+it.name+'</b><span>'+st+'</span></button>'}).join('')+'</div>').join('');
 }
 function shopTap(id){
   const it=itemOf(id);if(!it)return;au();
-  if(ECON.owned.has(id)){ECON.look[it.cat]=id;shopPend=null;saveEcon();tone(660,880,.08,'triangle',.06)}
+  if(ECON.owned.has(id)){if(it.cat==='gear')toggleGear(id);else ECON.look[it.cat]=id;shopPend=null;saveEcon();tone(660,880,.08,'triangle',.06)}
   else if(it.price>ECON.bolts){shopPend=null;sfx.bad()}
   else if(shopPend!==id){shopPend=id;tone(520,620,.06,'triangle',.05)}
-  else{ECON.bolts-=it.price;ECON.owned.add(id);ECON.look[it.cat]=id;shopPend=null;saveEcon();sfx.good();hud()}
+  else{ECON.bolts-=it.price;ECON.owned.add(id);if(it.cat==='gear')wear(id);else ECON.look[it.cat]=id;shopPend=null;saveEcon();sfx.good();hud()}
   renderShop();
 }
 function openShop(from){shopFrom=from;shopPend=null;for(const id of['#menu','#built'])$(id).hidden=true;renderShop();$('#shop').hidden=false;$('#sDone').focus()}
