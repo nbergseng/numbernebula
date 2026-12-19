@@ -115,13 +115,13 @@ h2{font-size:clamp(32px,6vw,44px)}
   <div class="card">
     <h1>Number Nebula</h1>
     <div class="games" id="games" role="group" aria-label="Pick a game">
-      <button data-g="rain" aria-pressed="true"><img alt="" data-shot="rain"><b>Rock Rain</b>Blast the rock with the answer.</button>
-      <button data-g="sweep" aria-pressed="false"><img alt="" data-shot="sweep"><b>Orbit Sweep</b>Zap the junk with the answer before it hits the window.</button>
-      <button data-g="yard" aria-pressed="false"><img alt="" data-shot="yard"><b>Shipyard</b>Build ships from plates and parts that fit just right.</button>
+      <button data-g="rain" aria-pressed="true"><img alt="" data-shot="rain"><b>Rock Rain</b>Rocks are falling! Blast the one with the answer.</button>
+      <button data-g="sweep" aria-pressed="false"><img alt="" data-shot="sweep"><b>Orbit Sweep</b>Space junk everywhere. Zap the right piece before it hits the window.</button>
+      <button data-g="yard" aria-pressed="false"><img alt="" data-shot="yard"><b>Shipyard</b>Measure, fuel up and launch your own ships.</button>
     </div>
     <p id="gdesc"></p>
     <button class="go" id="pretest">Find my level</button>
-    <p class="hint" id="phint">The sums get harder until you miss two. Or pick a sector.</p>
+    <p class="hint" id="phint">Not sure where to start? Find my level gives you harder and harder sums until you miss two, then picks your sector. Or choose one below.</p>
     <div class="secs" id="secs"></div>
     <button class="alt" id="shopBtn">Hangar</button>
     <p class="hint" id="khint"></p>
@@ -140,7 +140,7 @@ h2{font-size:clamp(32px,6vw,44px)}
 
 <section class="ov" id="over" hidden>
   <div class="card">
-    <h2>Shields down</h2>
+    <h2 id="oHead">Shields down</h2>
     <div class="big" id="oScore">0</div>
     <p id="oBest">Best 0</p>
     <div class="stats">
@@ -158,11 +158,11 @@ h2{font-size:clamp(32px,6vw,44px)}
 
 <section class="ov" id="built" hidden>
   <div class="card">
-    <h2>Ship launched</h2>
+    <h2 id="bHead">Liftoff!</h2>
     <div class="big" id="bEarn">+0</div>
-    <p>bolts</p>
+    <p>bolts earned</p>
     <ul class="blist" id="bList"></ul>
-    <button class="go" id="bNext">Next ship</button>
+    <button class="go" id="bNext">Build another</button>
     <button class="alt" id="bShop">Hangar</button>
     <button class="alt" id="bMenu">Menu</button>
   </div>
@@ -172,7 +172,7 @@ h2{font-size:clamp(32px,6vw,44px)}
   <div class="card">
     <div class="shophead"><h2>Hangar</h2><div class="bal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l5 9-5 9H7l-5-9zm5 5.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z" fill-rule="evenodd"/></svg><span id="sBolts">0</span></div></div>
     <p id="sFleet"></p>
-    <p>Right answers in any game earn bolts. Tap once to pick, again to buy.</p>
+    <p>Spend bolts on a new look for your ship and for Pip. You earn bolts for right answers in every game. Tap once to pick, tap again to buy.</p>
     <div id="sList"></div>
     <div style="height:20px"></div>
     <button class="go" id="sDone">Done</button>
@@ -365,7 +365,7 @@ const perimOf=cells=>{const has=new Set(cells.map(c=>c.join(',')));let p=0;
   for(const[x,y]of cells)for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])if(!has.has((x+dx)+','+(y+dy)))p++;return p};
 const Q=(prompt,cap,shape,a,w)=>({kind:'q',prompt,cap,shape,a:I(a),w:w.filter(x=>Number.isInteger(x)&&x>0).map(I),neg:false});
 const PER='What is the perimeter?',AREA='What is the area?';
-const capP='Add up every side.',capA='How many squares cover it?';
+const capP='Perimeter is the distance all the way around. Add up every side.',capA='Area is how many squares it takes to cover it.';
 const hullQ=[
   /* 1: count square plates */
   e=>{const n=e?rnd(3,6):rnd(5,11),c=poly(n,e?3:5,e?3:4);return Q('How many plates?','',{type:'cells',cells:c},n,[n+1,n-1,n+2,n-2,perimOf(c)])},
@@ -379,7 +379,7 @@ const hullQ=[
   /* 5: L-shaped hulls: a rectangle with a corner notch cut out */
   e=>{const W=rnd(e?3:5,e?5:9),H=rnd(e?3:4,e?4:7),a=rnd(1,W-2),b=rnd(1,H-2),corner=rnd(0,3),s={type:'L',W,H,a,b,corner,grid:e?1:0},A=W*H-a*b,P=2*(W+H);
     if(e||Math.random()<.6)return Q(AREA,capA,s,A,[W*H,P,W*H-a-b,(W-a)*(H-b),A+1,A-1]);
-    return Q(PER,capP+' Don\'t miss the notch.',s,P,[P-a-b,P-2,A,W+H+a+b,P+2])},
+    return Q(PER,capP+' Don\'t forget the sides inside the notch.',s,P,[P-a-b,P-2,A,W+H+a+b,P+2])},
   /* 6: missing sides */
   e=>{const w=rnd(2,e?5:9),h=rnd(2,e?5:9);
     if(e||Math.random()<.5)return Q('How long is the missing side?','The area is '+w*h+'.',{type:'rect',w,h,lw:w,lh:'?',inner:w*h},h,[w*h-w,h+1,h-1,w,w*h/2]);
@@ -412,7 +412,7 @@ function rack(sol,decoy,n,target,unit,show,prompt,cap){
   return {kind:'fit',unit,show,target,parts:order.map(i=>parts[i]),sol:sol.map((_,j)=>order.indexOf(j)),prompt,cap};
 }
 const distinctPick=(n,gen,ok)=>{for(let t=0;t<3000;t++){const v=[...Array(n)].map(gen);if(new Set(v.map(x=>x.k)).size===n&&(!ok||ok(v)))return v}return null};
-const POW='Tap a part to add it. Tap again to take it out.',HID='No meter this time. Work it out, then fire up.';
+const POW='Tap parts to add them. Tap one again to take it out.',HID='Uh oh, the meter is on the fritz! Work it out in your head, then fire up.';
 const fitGen=[
   e=>{const v=distinctPick(2,()=>I(rnd(1,e?4:8)),v=>qSum(v)[0]<=(e?6:10));const t=I(qSum(v)[0]);return rack(v,()=>I(rnd(1,9)),e?3:4,t,'power',1,['Power the engines to',t],POW)},
   e=>{const k=e?2:pick([2,3]),v=distinctPick(k,()=>I(rnd(2,12)),v=>{const s=qSum(v)[0];return s>=11&&s<=20});const t=I(qSum(v)[0]);return rack(v,()=>I(rnd(1,13)),5,t,'power',1,['Power the engines to',t],POW)},
@@ -420,13 +420,13 @@ const fitGen=[
   e=>{const g=()=>e?Px(pick([2,5,10]),rnd(1,5)):Px(rnd(2,9),rnd(2,9)),v=distinctPick(2,g);const t=I(qSum(v)[0]);return rack(v,g,4,t,'power',1,['Power the engines to',t],'3 × 4 means 3 engines with 4 power each.')},
   e=>{const d=pick(e?[4,6]:[4,5,6,8,10,12]),k=e?2:pick([2,3]);let v=null;
     for(let t=0;t<200&&!v;t++){const cut=new Set();while(cut.size<k-1)cut.add(rnd(1,d-1));const c=[0,...[...cut].sort((a,b)=>a-b),d],nums=c.slice(1).map((x,i)=>x-c[i]);if(new Set(nums).size===k)v=nums.map(n=>F(n,d))}
-    if(!v)v=[F(1,d),F(d-1,d)];return rack(v,()=>F(rnd(1,d-1),d),5,I(1),'tank',1,['Fill exactly',I(1),'tank of fuel'],'The tank is marked in '+({4:'quarters',5:'fifths',6:'sixths',8:'eighths',10:'tenths',12:'twelfths'})[d]+'.')},
+    if(!v)v=[F(1,d),F(d-1,d)];return rack(v,()=>F(rnd(1,d-1),d),5,I(1),'tank',1,['Fill exactly',I(1),'tank of fuel'],'Each line on the tank is one '+({4:'quarter',5:'fifth',6:'sixth',8:'eighth',10:'tenth',12:'twelfth'})[d]+'.')},
   e=>{const pool=e?[[1,2],[1,4],[3,4],[1,8],[3,8],[5,8]]:[[1,2],[1,3],[2,3],[1,4],[3,4],[1,6],[5,6],[1,8],[3,8],[5,8],[1,12],[5,12],[7,12]],k=e?2:pick([2,3]),g=()=>{const[n,d]=pick(pool);return F(n,d)};
     const v=distinctPick(k,g,v=>qEq(qSum(v),[1,1]))||(k===2?[F(1,4),F(3,4)]:[F(1,2),F(1,3),F(1,6)]);return rack(v,g,5,I(1),'tank',0,['Fill exactly',I(1),'tank of fuel'],HID)},
   e=>{const k=e?2:pick([2,3]),g=()=>e?Hd(rnd(1,20)*10):Hd(rnd(5,75)*5),v=distinctPick(k,g);const q=qSum(v),t=Hd(q[0]*100/q[1]);return rack(v,g,5,t,'mass',e?1:0,['Load cargo to exactly',t,'tons'],e?POW:HID)},
   e=>{const k=e?2:pick([2,3]),target=e||Math.random()<.6?0:pick([-4,-3,-2,2,3,4]);let v=null;
     for(let t=0;t<400&&!v;t++){const a=[...Array(k-1)].map(()=>{let x;do{x=rnd(-9,9)}while(!x);return x}),last=target-a.reduce((s,x)=>s+x,0);const all=[...a,last];if(last&&Math.abs(last)<=9&&new Set(all).size===k&&!all.includes(target))v=all.map(Sg)}
-    if(!v)v=[Sg(5),Sg(target-5)];const t=I(target);return rack(v,()=>{let x;do{x=rnd(-9,9)}while(!x);return Sg(x)},5,t,'trim',e?1:0,['Balance the trim to',t],e?'Plus tips it one way, minus tips it back.':HID)}
+    if(!v)v=[Sg(5),Sg(target-5)];const t=I(target);return rack(v,()=>{let x;do{x=rnd(-9,9)}while(!x);return Sg(x)},5,t,'trim',e?1:0,['Balance the trim to',t],e?'Plus tips the nose up, minus tips it down. Get the dial to the number.':HID)}
 ].map(f=>e=>{const r=f(e);r.neg=r.unit==='trim';return r});
 const hullTask=(tier,type,e)=>type==='build'&&buildGen[tier]?buildGen[tier](e):hullQ[tier](e);
 
@@ -850,7 +850,7 @@ const ITEMS=[
   {id:'plain',cat:'decal',name:'Plain',price:0},{id:'stripe',cat:'decal',name:'Racing stripe',price:20},{id:'stars',cat:'decal',name:'Stars',price:20},{id:'flame',cat:'decal',name:'Flames',price:20},{id:'checks',cat:'decal',name:'Checks',price:20},
   {id:'nogear',cat:'gear',name:'No gear',price:0},{id:'cap',cat:'gear',name:'Cap',price:25},{id:'goggles',cat:'gear',name:'Goggles',price:25},{id:'bowtie',cat:'gear',name:'Bow tie',price:25},{id:'phones',cat:'gear',name:'Headphones',price:25}
 ];
-const CATS=[['ship','Ships'],['paint','Paint'],['decal','Decals'],['gear','Gear for Pip']];
+const CATS=[['ship','Ships'],['paint','Paint'],['decal','Decals'],['gear','Outfits for Pip']];
 const itemOf=id=>ITEMS.find(i=>i.id===id);
 const ECON={bolts:0,owned:new Set(ITEMS.filter(i=>!i.price).map(i=>i.id)),look:{ship:'scout',paint:'coral',decal:'plain',gear:'nogear'},fleet:0,tier:-1};
 function loadEcon(d){
@@ -1009,22 +1009,29 @@ function yardAct(a,i){
   const Y=S.yard;if(S.mode!=='play'||!Y)return;au();
   if(a==='next'){if(Y.st==='miss')advance();return}
   const t=Y.task;if(!t||Y.st!=='ask')return;
-  if(a==='ans'&&t.kind==='q'&&t.vals[i]){Y.sel=i;if(t.vals[i].k===t.a.k)yardGood();else yardMiss('It\'s '+t.a.s+'. '+explain(t));return}
+  if(a==='ans'&&t.kind==='q'&&t.vals[i]){Y.sel=i;if(t.vals[i].k===t.a.k)yardGood();else yardMiss(pick(['So close! ','Oops! ','Not quite. '])+'It\'s '+t.a.s+'. '+explain(t));return}
   if(a==='clear'&&t.kind==='build'){Y.rect=null;return}
   if(a==='check'&&t.kind==='build'){
     if(!Y.rect){flashMsg('Drag on the grid first.');return}
     const[w,h]=rdims(Y.rect);
-    if(t.ok(w,h))yardGood();else yardMiss('Yours is '+w+' × '+h+': area '+w*h+', perimeter '+2*(w+h)+'. This works: '+t.ex[0]+' × '+t.ex[1]+'.');return}
+    if(t.ok(w,h))yardGood();else yardMiss('Yours is '+w+' × '+h+', so its area is '+w*h+' and its perimeter is '+2*(w+h)+'. A '+t.ex[0]+' × '+t.ex[1]+' hull fits.');return}
   if(a==='part'&&t.kind==='fit'&&t.parts[i]){Y.pick.has(i)?Y.pick.delete(i):Y.pick.add(i);tone(Y.pick.has(i)?740:520,Y.pick.has(i)?880:440,.06,'triangle',.05);renderTray();return}
   if(a==='fire'&&t.kind==='fit'){
     if(!Y.pick.size){flashMsg('Pick some parts first.');return}
     const sum=qSum([...Y.pick].map(j=>t.parts[j]));
     if(qEq(sum,qOf(t.target)))yardGood();
-    else{const got=qStr(sum,t.unit);Y.pick=new Set(t.sol);yardMiss('That\'s '+got+'. These make '+t.target.s+'.')}}
+    else{const got=qStr(sum,t.unit);Y.pick=new Set(t.sol);yardMiss(pick(['Sputter! ','Whoops! ','Almost! '])+'That makes '+got+'. The glowing parts make exactly '+t.target.s+'.')}}
 }
+const GOOD={
+  hull:['Clunk! Perfect fit.','Bolted on tight.','Nailed it.','That hull won\'t leak.','Measured like a pro.'],
+  power:['Engines humming.','Vroom! Exactly right.','Full power, not a drop extra.'],
+  tank:['Tank topped off, not a drop spilled.','Full to the brim.','Glug glug, perfect.'],
+  mass:['Cargo packed just right.','Not too heavy, not too light.','Loaded and ready.'],
+  trim:['Perfectly balanced.','Steady as a rock.','Smooth flying ahead.']
+};
 function yardGood(){
   const Y=S.yard,L=ylay();Y.st='good';Y.t=.95;Y.missRun[Y.task.station]=0;Y.built++;Y.pop=1;
-  Y.msg=pick(['Nice!','That fits.','Spot on.','Yes!']);
+  Y.msg=pick(GOOD[Y.task.kind==='fit'?Y.task.unit:'hull']);
   Y.earned+=2;addBolts(2);sfx.good();S.mood={k:'happy',t:1.3};
   const sx=L.dock.x+L.dock.w/2,sy=L.dock.y+L.dock.h*.45;burst(sx,sy,['#ffd27a','#c8f169','#f3ecd8'],18);floats.push({x:sx,y:sy-20,txt:'+2',t:1});
   showYardProb('ok');renderTray();
@@ -1050,15 +1057,16 @@ function launch(){
   const d=Y.perfect&&Math.random()<.35?drop():null;saveEcon();
   Y.result={bonus,drop:d,up,perfect:Y.perfect,earned:Y.earned};
   sfx.warp();S.mood={k:'happy',t:2.5};plainProb('Launch!');probEl.className='yp ok';
-  Y.msg='Clear the pad!';renderTray();hud();
+  Y.msg=pick(['Clear the pad!','Three, two, one...','Hold on to your helmet!','Engines roaring!']);renderTray();hud();
 }
 function showBuilt(){
   const Y=S.yard,r=Y.result;S.mode='built';$('#tray').hidden=true;
   $('#bEarn').textContent='+'+r.earned;
-  const lines=['Ship '+Y.no+' joins your fleet.'];
-  if(r.perfect)lines.push('No misses: +5 bonus bolts.');
-  if(r.drop)lines.push('Bonus! '+r.drop.name+' is waiting in the hangar.');
-  if(r.up)lines.push('Up next: '+TIERS[Y.tier].name+'.');
+  $('#bHead').textContent=pick(['Liftoff!','Up, up and away!','Ship launched!','There it goes!']);
+  const lines=[pick(['Ship '+Y.no+' is off to explore the nebula.','Ship '+Y.no+' zooms away to haul space cargo.','Ship '+Y.no+' heads for the asteroid belt.','Ship '+Y.no+' blinks its lights to say thanks.'])];
+  if(r.perfect)lines.push('No misses! Pip tosses in 5 bonus bolts.');
+  if(r.drop)lines.push('Surprise! '+r.drop.name+' just showed up in the hangar, free.');
+  if(r.up)lines.push('You leveled up! Next up: '+TIERS[Y.tier].name+'.');
   const ul=$('#bList');ul.innerHTML='';for(const l of lines){const li=document.createElement('li');li.textContent=l;ul.append(li)}
   $('#built').hidden=false;$('#bNext').focus();
 }
@@ -1173,7 +1181,7 @@ function drawBuild(b,Y){
 function drawBay(b,Y){
   const t=Y.task,sel=[...Y.pick].sort((p,q)=>p-q).map(i=>t.parts[i]),sum=qSum(sel),val=sum[0]/sum[1],tq=qOf(t.target),tv=tq[0]/tq[1];
   const hide=!t.show&&Y.st==='ask',mx=b.x+b.w/2,fs=clamp(Math.min(b.w,b.h)*.06,16,26);
-  const read=hide?'Need exactly '+t.target.s:qStr(sum,t.unit)+(t.unit==='trim'?' on the dial, need '+t.target.s:' of '+t.target.s);
+  const read=hide?'You need exactly '+t.target.s:qStr(sum,t.unit)+(t.unit==='trim'?' on the dial, need '+t.target.s:' of '+t.target.s);
   const ok=qEq(sum,tq),over=val>tv&&t.unit!=='trim';
   const huh=(x,y,w,h)=>{cx.save();rr(x,y,w,h,12);cx.clip();cx.fillStyle='#16434c';cx.fillRect(x,y,w,h);cx.strokeStyle='rgba(159,195,196,.18)';cx.lineWidth=8;
     for(let k=-h;k<w;k+=22){cx.beginPath();cx.moveTo(x+k,y+h);cx.lineTo(x+k+h,y);cx.stroke()}cx.restore();tag('?',x+w/2,y+h/2,Math.min(h*.7,64),'#f3ecd8','center')};
@@ -1270,7 +1278,7 @@ function thumb(it){
 }
 function renderShop(){
   $('#sBolts').textContent=ECON.bolts;
-  $('#sFleet').textContent=ECON.fleet?'Your fleet: '+ECON.fleet+' ship'+(ECON.fleet===1?'':'s')+'.':'No ships yet. Build one in the Shipyard.';
+  $('#sFleet').textContent=ECON.fleet?'You\'ve launched '+ECON.fleet+' ship'+(ECON.fleet===1?'':'s')+' so far.':'Every ship you launch in the Shipyard earns bolts too.';
   $('#sList').innerHTML=CATS.map(([c,label])=>'<h3>'+label+'</h3><div class="items">'+ITEMS.filter(i=>i.cat===c).map(it=>{
     const own=ECON.owned.has(it.id),on=ECON.look[c]===it.id,
       st=on?'Using':own?'Tap to use':shopPend===it.id?'Tap again to buy':it.price>ECON.bolts?it.price+' bolts · need '+(it.price-ECON.bolts)+' more':it.price+' bolts';
@@ -1292,7 +1300,7 @@ const shield='<svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6
 function hud(){
   const yd=S.game==='yard'&&S.mode!=='menu'&&!!S.yard;
   livesEl.hidden=scoreEl.hidden=multEl.hidden=yd;$('#boltn').textContent=ECON.bolts;
-  if(yd){secEl.textContent='Shipyard · Tier '+(S.yard.tier+1)+' · '+TIERS[S.yard.tier].name;return}
+  if(yd){secEl.textContent='Shipyard · Level '+(S.yard.tier+1)+' · '+TIERS[S.yard.tier].name;return}
   scoreEl.textContent=S.score;
   const m=mult();multEl.textContent=m>1&&!S.pre?'×'+m:'';
   secEl.textContent=S.mode==='menu'?'Number Nebula':S.pre?'Level check · '+Math.min(S.pre.i+1,LADDER.length)+' of '+LADDER.length:'Sector '+(S.sector+1)+' · '+SECTORS[S.sector].name;
@@ -1400,16 +1408,16 @@ function hurt(){
 function endGame(){
   S.mode='over';S.wave&&S.wave.rocks.forEach(o=>o.fade=true);
   const nb=S.score>S.best;if(nb){S.best=S.score;store.set('best',S.best)}
-  $('#oScore').textContent=S.score;
+  $('#oHead').textContent=pick(['Shields down','Ouch! Shields down','Bonk! Shields down']);$('#oScore').textContent=S.score;
   $('#oBest').textContent=nb&&S.score>0?'New best score':'Best '+S.best;
   $('#oSec').textContent=S.sector+1;$('#oRight').textContent=S.right;
   $('#oAcc').textContent=(S.shots?Math.round(100*S.right/S.shots):0)+'%';
-  $('#oBolts').textContent='You earned '+(S.runBolts||0)+' bolts. You have '+ECON.bolts+' now.';
+  $('#oBolts').textContent='You earned '+(S.runBolts||0)+' bolts this time, so you have '+ECON.bolts+' to spend in the hangar.';
   /* a free surprise part after a strong run, never bought with bolts */
-  const d=S.right>=15&&Math.random()<.5?drop():null;$('#oDrop').hidden=!d;$('#oDrop').textContent=d?'Bonus! '+d.name+' is waiting in the hangar.':'';
+  const d=S.right>=15&&Math.random()<.5?drop():null;$('#oDrop').hidden=!d;$('#oDrop').textContent=d?'Surprise! '+d.name+' just showed up in the hangar, free.':'';
   setTimeout(()=>{if(S.mode==='over')$('#over').hidden=false},1000);
 }
-function pause(){if(S.mode!=='play')return;S.mode='pause';const yd=S.game==='yard';$('#ptext').textContent=yd?'The ships will wait for you.':'The rocks will wait for you.';$('#quit').textContent=yd?'Menu':'Back to sectors';$('#paused').hidden=false;$('#resume').focus()}
+function pause(){if(S.mode!=='play')return;S.mode='pause';const yd=S.game==='yard';$('#ptext').textContent=pick(PAUSE[S.game]||PAUSE.rain);$('#quit').textContent=yd?'Menu':'Back to sectors';$('#paused').hidden=false;$('#resume').focus()}
 function resume(){if(S.mode!=='pause')return;au();S.mode='play';$('#paused').hidden=true}
 function toMenu(){
   S.mode='menu';S.pre=null;S.wave=null;for(const id of['#over','#paused','#built','#shop','#tray'])$(id).hidden=true;$('#menu').hidden=false;
@@ -1652,23 +1660,28 @@ function yardShot(c){
   rr(W/2-tw/2,16,tw,56,28);cx.fillStyle='#0b4652';cx.fill();cx.lineWidth=3;cx.strokeStyle='#1f6f7b';cx.stroke();tag(txt,W/2,45,34,'#f3ecd8','center');
 }
 function shots(){for(const im of document.querySelectorAll('[data-shot]')){const u=snapshot(im.dataset.shot);if(u)im.src=u}}
+const PAUSE={
+  rain:['The rocks will wait. Probably.','Pip is holding the ship steady.','Taking a breather? Pip will keep watch.'],
+  sweep:['The junk is frozen in place. For now.','Pip is guarding the window.','Pip is counting space junk while you rest.'],
+  yard:['The crew is on a snack break.','Pip is polishing bolts while you rest.','The ship will be right here when you get back.']
+};
 const GTXT={
-  rain:['Pip is flying through a rock storm. Hit the right rock before it reaches the shield.','Keyboard: 1 to 4 picks a lane, P pauses.','Play field: four lanes of number rocks falling toward your ship'],
-  yard:['Pip runs the shipyard. Every ship needs two hull jobs and two engine jobs, and each one you launch joins your fleet.','Keyboard: 1 to 6 picks a button, Enter checks, P pauses.','Shipyard: a hull or engine job beside the ship you are building'],
-  sweep:['Pip is cleaning up junk in orbit. Sometimes the sum has a blank for you to fill in.','Keyboard: 1 to 5 picks junk from left to right, P pauses.','Play field: floating junk with numbers drifting toward your window']
+  rain:[['Pip, your robot co-pilot, spots a rock storm ahead! Every rock has a number. Blast the one that answers the sum before it smacks the shields.','Rocks incoming! Pip will steer, you aim. Hit the rock with the right answer to keep the ship in one piece.','Pip the robot hates rocks. Help out by blasting the one with the answer. Get a streak going for a score multiplier!'],'Keyboard: 1 to 4 picks a lane, P pauses.','Play field: four lanes of number rocks falling toward your ship'],
+  yard:[['Pip the robot needs ships, and you\'re the builder! Work out the shape of each hull, then give the engines exactly the right power and fuel. Get it right and it blasts off.','Every ship starts as a bare frame. Measure its hull, power its engines just right, and launch it. Each ship earns bolts for new paint, decals and outfits for Pip.','Shapes and sums make ships fly! Answer the hull puzzles, fill the engines exactly, and watch your ship take off.'],'Keyboard: 1 to 6 picks a button, Enter checks, P pauses.','Shipyard: a hull or engine job beside the ship you are building'],
+  sweep:[['Someone left junk all over orbit, and Pip the robot is not happy. Zap the piece with the answer before it bonks the window.','Space cleanup! Junk floats around with numbers on it. Some sums have a blank in the middle, so look closely.','Pip the robot is on cleanup duty. Find the junk with the answer and zap it. The longer you wait, the closer it gets!'],'Keyboard: 1 to 5 picks junk from left to right, P pauses.','Play field: floating junk with numbers drifting toward your window']
 };
 function setGame(id){
   if(!GAMES[id])id='rain';S.game=id;store.set('game',id);
   for(const b of document.querySelectorAll('#games button'))b.setAttribute('aria-pressed',String(b.dataset.g===id));
-  $('#gdesc').textContent=GTXT[id][0];$('#khint').textContent=GTXT[id][1];cv.setAttribute('aria-label',GTXT[id][2]);
+  $('#gdesc').textContent=pick(GTXT[id][0]);$('#khint').textContent=GTXT[id][1];cv.setAttribute('aria-label',GTXT[id][2]);
   const yd=id==='yard';$('#pretest').textContent=yd?'Start building':'Find my level';
-  $('#phint').textContent=yd?'You start at the tier for your sector and move up every two ships. Or pick a tier.':'The sums get harder until you miss two. Or pick a sector.';
+  $('#phint').textContent=yd?'You\'ll start at a level that fits you and move up every two ships. Or choose a level below.':'Not sure where to start? Find my level gives you harder and harder sums until you miss two, then picks your sector. Or choose one below.';
   renderSecs();if(S.mode==='menu')layout();
 }
 $('#games').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setGame(b.dataset.g)});
 const secs=$('#secs');
 function renderSecs(){
-  if(S.game==='yard'){const yt=yardTier();secs.innerHTML=TIERS.map((t,i)=>'<button data-i="'+i+'" aria-pressed="'+(i===yt)+'"><b>Tier '+(i+1)+' · Grade '+t.gr+'</b>'+t.name+'</button>').join('');return}
+  if(S.game==='yard'){const yt=yardTier();secs.innerHTML=TIERS.map((t,i)=>'<button data-i="'+i+'" aria-pressed="'+(i===yt)+'"><b>Level '+(i+1)+' · Grade '+t.gr+'</b>'+t.name+'</button>').join('');return}
   secs.innerHTML=SECTORS.map((s,i)=>'<button data-i="'+i+'" aria-pressed="'+(i===S.startSector)+'"><b>Sector '+(i+1)+' · Grade '+s.gr+'</b>'+s.name+'</button>').join('');
 }
 secs.addEventListener('click',e=>{
